@@ -28,7 +28,7 @@ Core logic in a framework-agnostic TS module (engine.ts: board, embers, heat, se
 
 ## Steps
 - [x] 1. Scaffold project with Vite + TypeScript + Vitest; add npm test and npm run dev scripts
-- [ ] 2. Implement seeded RNG (mulberry32) and daily-seed board generator with unit tests
+- [x] 2. Implement seeded RNG (mulberry32) and daily-seed board generator with unit tests
 - [ ] 3. Implement core engine: board model, ember ignition, heat propagation, reroute rules, pure step() API
 - [ ] 4. Write engine unit tests covering ignition, heat decay, reroute, and daily-seed determinism
 - [ ] 5. Build DOM/Canvas UI: title screen, game board, heat meter, score/streak HUD

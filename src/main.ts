@@ -13,6 +13,7 @@ let cursor: number | null = null
 let difficulty: Difficulty = 'ember'
 let best = loadBest()
 let savedForEnd = false
+let prevStatus = 'playing'
 
 function render() {
   if (screen === 'title') renderTitle()
@@ -55,6 +56,7 @@ function renderTitle() {
     cursor = null
     savedForEnd = false
     screen = 'game'
+    prevStatus = 'playing'
     history.replaceState(null, '', `?seed=${encodeURIComponent(state.seed)}`)
     render()
     focusBoard()
@@ -65,6 +67,7 @@ function renderTitle() {
     cursor = null
     savedForEnd = false
     screen = 'game'
+    prevStatus = 'playing'
     history.replaceState(null, '', `?seed=${encodeURIComponent(state.seed)}`)
     render()
     focusBoard()
@@ -98,7 +101,7 @@ function renderGame() {
       </div>
 
       <p class="status-line" role="status" aria-live="polite">${state.message}</p>
-      <p class="seed-line">Seed: <code>${state.seed}</code> · ${DIFFICULTIES[state.difficulty].label}</p>
+      <p class="seed-line" aria-live="polite">Seed: <code>${state.seed}</code> · ${DIFFICULTIES[state.difficulty].label}</p>
 
       <div class="controls">
         <button id="share-btn" class="btn">Share result</button>
@@ -141,6 +144,7 @@ function renderGame() {
     state = createGame(state.seed, { difficulty: state.difficulty })
     cursor = null
     savedForEnd = false
+    prevStatus = 'playing'
     render()
     focusBoard()
   })
@@ -150,6 +154,11 @@ function renderGame() {
     best = loadBest()
     render()
   })
+
+  if ((state.status === 'won' || state.status === 'lost') && prevStatus !== state.status) {
+    app.querySelector<HTMLButtonElement>('#again-btn')?.focus()
+  }
+  prevStatus = state.status
 
   const canvas = app.querySelector<HTMLCanvasElement>('#board')!
   canvas.addEventListener('pointerdown', (e) => {

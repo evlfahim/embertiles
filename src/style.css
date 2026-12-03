@@ -79,3 +79,37 @@ body { margin: 0; font-family: system-ui, sans-serif; background: #14100e; color
 .seed-form input:focus-visible { outline: 2px solid #4ecdc4; outline-offset: 2px; }
 .btn-ghost { background: transparent; border: 1px solid #4a2f1d; color: #ffb347; }
 .btn-ghost:hover { border-color: #ffb347; }
+
+/* Accessibility: skip link */
+.skip-link { position: absolute; top: -100px; left: 1rem; z-index: 100; background: #ffb347; color: #1c1310; font-weight: 700; padding: 0.5rem 1rem; border-radius: 8px; text-decoration: none; transition: top 0.15s ease; }
+.skip-link:focus-visible { top: 0.5rem; outline: 3px solid #4ecdc4; outline-offset: 2px; }
+
+/* Focus states */
+button:focus-visible, input:focus-visible, canvas:focus-visible, a:focus-visible { outline: 2px solid #ffb347; outline-offset: 2px; }
+#board:focus-visible { outline: 3px solid #4ecdc4; outline-offset: 3px; }
+
+/* Responsive */
+@media (max-width: 480px) {
+  .shell { padding: 0.75rem; gap: 0.6rem; }
+  .title-card { padding: 1.6rem 1.2rem; gap: 0.7rem; }
+  .title-card h1 { font-size: 2rem; }
+  .hud { gap: 0.5rem; }
+  .hud-item { min-width: 0; padding: 0.35rem 0.55rem; }
+  .hud-value { font-size: 0.95rem; }
+  .hud-label { font-size: 0.55rem; }
+  .end-card { padding: 1.4rem 1.2rem; }
+  .end-card h2 { font-size: 1.5rem; }
+  .end-stats div { min-width: 0; padding: 0.4rem 0.6rem; }
+  .controls { flex-wrap: wrap; justify-content: center; }
+  .seed-form { flex-direction: column; }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .game-screen { padding-top: 0.5rem; gap: 0.4rem; }
+  .board-wrap { max-width: 70vh; }
+  #board { max-width: 70vh; }
+}
+
+/* Reduced motion: kill all transitions/animations */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

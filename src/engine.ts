@@ -81,12 +81,237 @@ export function generateBoard(seed: string, opts: BoardOptions = {}): Board {
   return { width, height, tiles, seed }
 }
 
+// ---------------------------------------------------------------------------
+// Core engine
+// ---------------------------------------------------------------------------
+
+export type GameStatus = 'ready' | 'playing' | 'won' | 'lost'
+
 export interface GameState {
-  status: 'ready'
+  status: GameStatus
   seed: string
   board: Board
+  score: number
+  streak: number
+  bestStreak: number
+  moves: number
+  /** Index of the currently selected tile, or null. */
+  selected: number | null
+  /** Indices of the last matched tiles (for rendering). */
+  lastMatch: number[]
+  /** Deterministic RNG state (uint32) for refills/new tiles. */
+  rngState: number
+  /** Score target for victory. */
+  target: number
+  /** Human-readable status line. */
+  message: string
 }
 
-export function createGame(seed: string = dailySeed()): GameState {
-  return { status: 'ready', seed, board: generateBoard(seed) }
+export interface GameOptions {
+  width?: number
+  height?: number
+  symbolCount?: number
+  emberCount?: number
+  target?: number
+}
+
+export type Action = { type: 'click'; index: number }
+
+const HEAT_SPREAD = 0.4
+const HEAT_DECAY = 0.06
+const EMBER_DECAY = 0.12
+const HOT_THRESHOLD = 0.5
+
+function rngStateAfter(state: GameState): number {
+  return (state.rngState + 0x6d2b79f5) >>> 0
+}
+
+export function neighbors(board: Board, index: number): number[] {
+  const { width, height } = board
+  const x = index % width
+  const y = Math.floor(index / width)
+  const out: number[] = []
+  if (x > 0) out.push(index - 1)
+  if (x < width - 1) out.push(index + 1)
+  if (y > 0) out.push(index - width)
+  if (y < height - 1) out.push(index + width)
+  return out
+}
+
+function connectedGroup(board: Board, start: number): number[] {
+  const tile = board.tiles[start]
+  if (!tile || tile.ignited) return []
+  const symbol = tile.symbol
+  const seen = new Set<number>([start])
+  const stack = [start]
+  while (stack.length) {
+    const cur = stack.pop()!
+    for (const nb of neighbors(board, cur)) {
+      if (seen.has(nb)) continue
+      const t = board.tiles[nb]
+      if (t.ignited || t.symbol !== symbol) continue
+      seen.add(nb)
+      stack.push(nb)
+    }
+  }
+  return [...seen]
+}
+
+export function hasMoves(board: Board): boolean {
+  for (let i = 0; i < board.tiles.length; i++) {
+    const t = board.tiles[i]
+    if (t.ignited) continue
+    for (const nb of neighbors(board, i)) {
+      const nt = board.tiles[nb]
+      if (!nt.ignited && nt.symbol === t.symbol) return true
+    }
+  }
+  return false
+}
+
+export function createGame(seed: string = dailySeed(), opts: GameOptions = {}): GameState {
+  const board = generateBoard(seed, opts)
+  return {
+    status: 'ready',
+    seed,
+    board,
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    moves: 0,
+    selected: null,
+    lastMatch: [],
+    rngState: hashSeed(seed) ^ 0x9e3779b9,
+    target: opts.target ?? 500,
+    message: 'Select a tile to begin.',
+  }
+}
+
+function cloneState(state: GameState): GameState {
+  return {
+    ...state,
+    board: {
+      ...state.board,
+      tiles: state.board.tiles.map(t => ({ ...t })),
+    },
+    lastMatch: [...state.lastMatch],
+  }
+}
+
+/** Pure step: returns a new GameState. */
+export function step(state: GameState, action: Action): GameState {
+  if (state.status === 'won' || state.status === 'lost') return state
+  if (action.type !== 'click') return state
+  const idx = action.index
+  if (idx < 0 || idx >= state.board.tiles.length) return state
+
+  const next = cloneState(state)
+  const tile = next.board.tiles[idx]
+
+  if (next.status === 'ready') next.status = 'playing'
+
+  // Clicking the same tile deselects it.
+  if (next.selected === idx) {
+    next.selected = null
+    next.message = 'Select a tile to begin.'
+    return next
+  }
+
+  // Clicking an ember just selects it (embers cannot match).
+  if (tile.ignited) {
+    next.selected = idx
+    next.message = 'Ember — blocked.'
+    return next
+  }
+
+  // If nothing selected, select this tile.
+  if (next.selected === null) {
+    next.selected = idx
+    next.message = 'Select an adjacent matching tile.'
+    return next
+  }
+
+  const sel = next.selected
+  const selTile = next.board.tiles[sel]
+
+  // Not adjacent or not same symbol: re-select.
+  const adjacent = neighbors(next.board, sel).includes(idx)
+  if (!adjacent || selTile.ignited || selTile.symbol !== tile.symbol) {
+    next.selected = idx
+    next.message = 'Select an adjacent matching tile.'
+    return next
+  }
+
+  // Match the connected group containing the selected tile.
+  const group = connectedGroup(next.board, sel)
+  if (group.length < 2) {
+    next.selected = idx
+    next.message = 'No match.'
+    return next
+  }
+
+  // Ignite matched tiles.
+  for (const i of group) {
+    next.board.tiles[i].ignited = true
+    next.board.tiles[i].heat = 1
+  }
+
+  // Spread heat to adjacent non-ember tiles (blocked by embers — reroute).
+  for (const i of group) {
+    for (const nb of neighbors(next.board, i)) {
+      const t = next.board.tiles[nb]
+      if (t.ignited) continue // embers block heat flow
+      t.heat = Math.min(1, t.heat + HEAT_SPREAD)
+    }
+  }
+
+  // Scoring: size * 10 * streak multiplier.
+  next.streak += 1
+  next.bestStreak = Math.max(next.bestStreak, next.streak)
+  const mult = 1 + (next.streak - 1) * 0.5
+  next.score += Math.round(group.length * 10 * mult)
+  next.moves += 1
+  next.lastMatch = group
+  next.selected = null
+
+  // Decay heat; embers cool faster and extinguish.
+  for (let i = 0; i < next.board.tiles.length; i++) {
+    const t = next.board.tiles[i]
+    if (t.ignited) {
+      t.heat -= EMBER_DECAY
+      if (t.heat <= 0) {
+        t.heat = 0
+        t.ignited = false
+      }
+    } else {
+      t.heat = Math.max(0, t.heat - HEAT_DECAY)
+    }
+  }
+
+  // Heat pressure: hot unmatched tiles drain score.
+  const hot = next.board.tiles.filter(t => !t.ignited && t.heat >= HOT_THRESHOLD).length
+  next.score = Math.max(0, next.score - hot)
+
+  // Advance RNG for future refills.
+  next.rngState = rngStateAfter(next)
+
+  // Status checks.
+  if (next.score >= next.target) {
+    next.status = 'won'
+    next.message = `Victory! Score ${next.score}.`
+  } else if (!hasMoves(next.board)) {
+    next.status = 'lost'
+    next.message = `No moves left. Score ${next.score}.`
+  } else {
+    next.message = `Matched ${group.length}! Streak x${next.streak}.`
+  }
+
+  return next
+}
+
+/** Heat pressure meter 0..1 (mean heat across all tiles). */
+export function heatPressure(state: GameState): number {
+  const tiles = state.board.tiles
+  if (!tiles.length) return 0
+  return tiles.reduce((s, t) => s + t.heat, 0) / tiles.length
 }

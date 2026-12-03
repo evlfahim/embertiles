@@ -62,3 +62,13 @@ body { margin: 0; font-family: system-ui, sans-serif; background: #14100e; color
 .end-stats strong { font-size: 1.2rem; color: #ffd166; font-variant-numeric: tabular-nums; }
 .end-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .end-overlay { animation: none; } }
+
+/* Difficulty picker */
+.difficulty-picker { display: flex; gap: 0.5rem; }
+.diff-btn { font: inherit; font-weight: 600; padding: 0.45rem 0.9rem; border-radius: 10px; border: 1px solid #4a3524; background: #2a1e15; color: #d8b89a; cursor: pointer; transition: background 0.12s ease, color 0.12s ease; }
+.diff-btn:hover { background: #38271a; }
+.diff-btn:focus-visible { outline: 2px solid #ffb347; outline-offset: 2px; }
+.diff-btn.active { background: linear-gradient(180deg, #ff7a2f, #e04e0f); border-color: #ff8a3d; color: #fff7ee; }
+
+.best-line { display: flex; gap: 0.9rem; font-size: 0.75rem; color: #a98a6d; }
+.best-line strong { color: #ffb347; }

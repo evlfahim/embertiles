@@ -109,7 +109,7 @@ function makeGame(symbols: number[], embers: number[] = [], opts: { width?: numb
   }))
   const board: Board = { width, height, tiles, seed: 'test' }
   return {
-    status: 'ready', seed: 'test', board,
+    status: 'ready', seed: 'test', difficulty: 'ember', board,
     score: 0, streak: 0, bestStreak: 0, moves: 0,
     selected: null, lastMatch: [], rngState: 1, target: 500, message: '',
   }
@@ -218,5 +218,32 @@ describe('heatPressure / hasMoves', () => {
   it('hasMoves detects adjacent matching tiles', () => {
     expect(hasMoves(makeGame([1, 1, 2, 3]).board)).toBe(true)
     expect(hasMoves(makeGame([1, 2, 3, 4]).board)).toBe(false)
+  })
+})
+
+// Difficulty tiers
+import { DIFFICULTIES, DIFFICULTY_ORDER, isDifficulty } from './engine'
+
+describe('difficulty tiers', () => {
+  it('defines three tiers in order', () => {
+    expect(DIFFICULTY_ORDER).toEqual(['chill', 'ember', 'inferno'])
+    for (const d of DIFFICULTY_ORDER) expect(DIFFICULTIES[d].label).toBeTruthy()
+  })
+
+  it('targets increase with difficulty', () => {
+    expect(DIFFICULTIES.chill.target).toBeLessThan(DIFFICULTIES.ember.target)
+    expect(DIFFICULTIES.ember.target).toBeLessThan(DIFFICULTIES.inferno.target)
+  })
+
+  it('createGame applies tier defaults', () => {
+    const g = createGame('2026-12-04', { difficulty: 'inferno' })
+    expect(g.difficulty).toBe('inferno')
+    expect(g.target).toBe(DIFFICULTIES.inferno.target)
+    expect(g.board.tiles.filter(t => t.ignited).length).toBe(DIFFICULTIES.inferno.emberCount)
+  })
+
+  it('isDifficulty guards values', () => {
+    expect(isDifficulty('chill')).toBe(true)
+    expect(isDifficulty('nope')).toBe(false)
   })
 })

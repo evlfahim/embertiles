@@ -1,5 +1,6 @@
 import './style.css'
-import { createGame, heatPressure, step, type GameState } from './engine'
+import { createGame, heatPressure, step, DIFFICULTIES, DIFFICULTY_ORDER, type Difficulty, type GameState } from './engine'
+import { loadBest, saveBest } from './storage'
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 
@@ -8,6 +9,9 @@ const SYMBOL_COLORS = ['#ff6b4a', '#ffb347', '#ffd166', '#7ee081', '#4ecdc4', '#
 let state: GameState = createGame()
 let screen: 'title' | 'game' = 'title'
 let cursor: number | null = null
+let difficulty: Difficulty = 'ember'
+let best = loadBest()
+let savedForEnd = false
 
 function render() {
   if (screen === 'title') renderTitle()
@@ -15,19 +19,31 @@ function render() {
 }
 
 function renderTitle() {
+  const bestLine = DIFFICULTY_ORDER.map(d => `<span>${DIFFICULTIES[d].label}: <strong>${best[d] ?? 0}</strong></span>`).join('')
   app.innerHTML = `
     <main class="shell title-screen">
       <div class="title-card">
         <div class="ember-mark" aria-hidden="true"></div>
         <h1>EmberTiles</h1>
         <p class="tagline">Match tiles. Ignite embers. Fight the heat.</p>
+        <div class="difficulty-picker" role="radiogroup" aria-label="Difficulty">
+          ${DIFFICULTY_ORDER.map(d => `<button class="diff-btn ${d === difficulty ? 'active' : ''}" role="radio" aria-checked="${d === difficulty}" data-diff="${d}">${DIFFICULTIES[d].label}</button>`).join('')}
+        </div>
         <button id="start-btn" class="btn btn-primary">Start Game</button>
+        <div class="best-line">${bestLine}</div>
         <p class="seed-line">Daily seed: <code>${state.seed}</code></p>
       </div>
     </main>`
+  app.querySelectorAll<HTMLButtonElement>('.diff-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      difficulty = btn.dataset.diff as Difficulty
+      render()
+    })
+  })
   app.querySelector<HTMLButtonElement>('#start-btn')!.addEventListener('click', () => {
-    state = createGame(state.seed)
+    state = createGame(state.seed, { difficulty })
     cursor = null
+    savedForEnd = false
     screen = 'game'
     render()
     focusBoard()
@@ -42,11 +58,12 @@ function renderGame() {
         <div class="hud-group">
           <div class="hud-item"><span class="hud-label">Score</span><span class="hud-value">${state.score}</span></div>
           <div class="hud-item"><span class="hud-label">Streak</span><span class="hud-value">x${state.streak}</span></div>
-          <div class="hud-item"><span class="hud-label">Best</span><span class="hud-value">x${state.bestStreak}</span></div>
+          <div class="hud-item"><span class="hud-label">Best streak</span><span class="hud-value">x${state.bestStreak}</span></div>
         </div>
         <div class="hud-group">
           <div class="hud-item"><span class="hud-label">Moves</span><span class="hud-value">${state.moves}</span></div>
           <div class="hud-item"><span class="hud-label">Target</span><span class="hud-value">${state.target}</span></div>
+          <div class="hud-item"><span class="hud-label">Best score</span><span class="hud-value">${best[state.difficulty] ?? 0}</span></div>
         </div>
       </header>
 
@@ -60,7 +77,7 @@ function renderGame() {
       </div>
 
       <p class="status-line" role="status" aria-live="polite">${state.message}</p>
-      <p class="seed-line">Seed: <code>${state.seed}</code></p>
+      <p class="seed-line">Seed: <code>${state.seed}</code> · ${DIFFICULTIES[state.difficulty].label}</p>
 
       <div class="controls">
         <button id="menu-btn" class="btn">Main Menu</button>
@@ -85,19 +102,27 @@ function renderGame() {
       </div>` : ''}
     </main>`
 
+  if ((state.status === 'won' || state.status === 'lost') && !savedForEnd) {
+    best = saveBest(state.difficulty, state.score)
+    savedForEnd = true
+  }
+
   app.querySelector<HTMLButtonElement>('#menu-btn')!.addEventListener('click', () => {
     screen = 'title'
+    best = loadBest()
     render()
   })
 
   app.querySelector<HTMLButtonElement>('#again-btn')?.addEventListener('click', () => {
-    state = createGame(state.seed)
+    state = createGame(state.seed, { difficulty: state.difficulty })
     cursor = null
+    savedForEnd = false
     render()
     focusBoard()
   })
   app.querySelector<HTMLButtonElement>('#end-menu-btn')?.addEventListener('click', () => {
     screen = 'title'
+    best = loadBest()
     render()
   })
 

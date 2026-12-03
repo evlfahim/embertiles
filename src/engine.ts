@@ -85,11 +85,39 @@ export function generateBoard(seed: string, opts: BoardOptions = {}): Board {
 // Core engine
 // ---------------------------------------------------------------------------
 
+// -------------------------------------------------------------------------------
+// Difficulty tiers
+// -------------------------------------------------------------------------------
+
+export type Difficulty = 'chill' | 'ember' | 'inferno'
+
+export interface DifficultyConfig {
+  label: string
+  target: number
+  emberCount: number
+  heatSpread: number
+  heatDecay: number
+  emberDecay: number
+}
+
+export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
+  chill:   { label: 'Chill',   target: 350, emberCount: 3, heatSpread: 0.35, heatDecay: 0.05, emberDecay: 0.10 },
+  ember:   { label: 'Ember',   target: 500, emberCount: 4, heatSpread: 0.40, heatDecay: 0.06, emberDecay: 0.12 },
+  inferno: { label: 'Inferno', target: 700, emberCount: 6, heatSpread: 0.45, heatDecay: 0.08, emberDecay: 0.15 },
+}
+
+export const DIFFICULTY_ORDER: Difficulty[] = ['chill', 'ember', 'inferno']
+
+export function isDifficulty(v: unknown): v is Difficulty {
+  return v === 'chill' || v === 'ember' || v === 'inferno'
+}
+
 export type GameStatus = 'ready' | 'playing' | 'won' | 'lost'
 
 export interface GameState {
   status: GameStatus
   seed: string
+  difficulty: Difficulty
   board: Board
   score: number
   streak: number
@@ -113,13 +141,11 @@ export interface GameOptions {
   symbolCount?: number
   emberCount?: number
   target?: number
+  difficulty?: Difficulty
 }
 
 export type Action = { type: 'click'; index: number }
 
-const HEAT_SPREAD = 0.4
-const HEAT_DECAY = 0.06
-const EMBER_DECAY = 0.12
 const HOT_THRESHOLD = 0.5
 
 function rngStateAfter(state: GameState): number {
@@ -170,10 +196,13 @@ export function hasMoves(board: Board): boolean {
 }
 
 export function createGame(seed: string = dailySeed(), opts: GameOptions = {}): GameState {
-  const board = generateBoard(seed, opts)
+  const difficulty = opts.difficulty ?? 'ember'
+  const cfg = DIFFICULTIES[difficulty]
+  const board = generateBoard(seed, { ...opts, emberCount: opts.emberCount ?? cfg.emberCount })
   return {
     status: 'ready',
     seed,
+    difficulty,
     board,
     score: 0,
     streak: 0,
@@ -182,7 +211,7 @@ export function createGame(seed: string = dailySeed(), opts: GameOptions = {}): 
     selected: null,
     lastMatch: [],
     rngState: hashSeed(seed) ^ 0x9e3779b9,
-    target: opts.target ?? 500,
+    target: opts.target ?? cfg.target,
     message: 'Select a tile to begin.',
   }
 }
@@ -257,11 +286,12 @@ export function step(state: GameState, action: Action): GameState {
   }
 
   // Spread heat to adjacent non-ember tiles (blocked by embers — reroute).
+  const cfg = DIFFICULTIES[next.difficulty]
   for (const i of group) {
     for (const nb of neighbors(next.board, i)) {
       const t = next.board.tiles[nb]
       if (t.ignited) continue // embers block heat flow
-      t.heat = Math.min(1, t.heat + HEAT_SPREAD)
+      t.heat = Math.min(1, t.heat + cfg.heatSpread)
     }
   }
 
@@ -278,13 +308,13 @@ export function step(state: GameState, action: Action): GameState {
   for (let i = 0; i < next.board.tiles.length; i++) {
     const t = next.board.tiles[i]
     if (t.ignited) {
-      t.heat -= EMBER_DECAY
+      t.heat -= cfg.emberDecay
       if (t.heat <= 0) {
         t.heat = 0
         t.ignited = false
       }
     } else {
-      t.heat = Math.max(0, t.heat - HEAT_DECAY)
+      t.heat = Math.max(0, t.heat - cfg.heatDecay)
     }
   }
 
@@ -315,3 +345,4 @@ export function heatPressure(state: GameState): number {
   if (!tiles.length) return 0
   return tiles.reduce((s, t) => s + t.heat, 0) / tiles.length
 }
+

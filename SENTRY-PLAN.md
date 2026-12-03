@@ -33,7 +33,7 @@ Core logic in a framework-agnostic TS module (engine.ts: board, embers, heat, se
 - [x] 4. Write engine unit tests covering ignition, heat decay, reroute, and daily-seed determinism
 - [x] 5. Build DOM/Canvas UI: title screen, game board, heat meter, score/streak HUD
 - [x] 6. Wire input (click/tap/keyboard) to engine and render state each frame
-- [ ] 7. Add game-over/victory screens with play-again and main-menu buttons
+- [x] 7. Add game-over/victory screens with play-again and main-menu buttons
 - [ ] 8. Add difficulty tiers and localStorage best scores
 - [ ] 9. Add daily-seed mode: derive seed from date, show seed, allow share/replay
 - [ ] 10. Run full test suite and fix failures; add a headless smoke test of a full game

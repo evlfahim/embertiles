@@ -65,6 +65,24 @@ function renderGame() {
       <div class="controls">
         <button id="menu-btn" class="btn">Main Menu</button>
       </div>
+
+      ${state.status === 'won' || state.status === 'lost' ? `
+      <div class="end-overlay" role="dialog" aria-modal="true" aria-label="${state.status === 'won' ? 'Victory' : 'Game over'}">
+        <div class="end-card">
+          <div class="end-mark ${state.status === 'won' ? 'end-win' : 'end-lose'}" aria-hidden="true"></div>
+          <h2>${state.status === 'won' ? 'Victory!' : 'Game Over'}</h2>
+          <p class="end-sub">${state.message}</p>
+          <div class="end-stats">
+            <div><span>Score</span><strong>${state.score}</strong></div>
+            <div><span>Moves</span><strong>${state.moves}</strong></div>
+            <div><span>Best streak</span><strong>x${state.bestStreak}</strong></div>
+          </div>
+          <div class="end-actions">
+            <button id="again-btn" class="btn btn-primary">Play Again</button>
+            <button id="end-menu-btn" class="btn">Main Menu</button>
+          </div>
+        </div>
+      </div>` : ''}
     </main>`
 
   app.querySelector<HTMLButtonElement>('#menu-btn')!.addEventListener('click', () => {
@@ -72,8 +90,20 @@ function renderGame() {
     render()
   })
 
+  app.querySelector<HTMLButtonElement>('#again-btn')?.addEventListener('click', () => {
+    state = createGame(state.seed)
+    cursor = null
+    render()
+    focusBoard()
+  })
+  app.querySelector<HTMLButtonElement>('#end-menu-btn')?.addEventListener('click', () => {
+    screen = 'title'
+    render()
+  })
+
   const canvas = app.querySelector<HTMLCanvasElement>('#board')!
   canvas.addEventListener('pointerdown', (e) => {
+    if (state.status === 'won' || state.status === 'lost') return
     const rect = canvas.getBoundingClientRect()
     const cell = rect.width / state.board.width
     const x = Math.floor((e.clientX - rect.left) / cell)
@@ -93,6 +123,7 @@ function focusBoard() {
 }
 
 function onBoardKey(e: KeyboardEvent) {
+  if (state.status === 'won' || state.status === 'lost') return
   const { width, height } = state.board
   const cur = cursor ?? (state.selected ?? 0)
   const cx = cur % width

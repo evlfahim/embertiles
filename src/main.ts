@@ -7,6 +7,7 @@ const SYMBOL_COLORS = ['#ff6b4a', '#ffb347', '#ffd166', '#7ee081', '#4ecdc4', '#
 
 let state: GameState = createGame()
 let screen: 'title' | 'game' = 'title'
+let cursor: number | null = null
 
 function render() {
   if (screen === 'title') renderTitle()
@@ -26,8 +27,10 @@ function renderTitle() {
     </main>`
   app.querySelector<HTMLButtonElement>('#start-btn')!.addEventListener('click', () => {
     state = createGame(state.seed)
+    cursor = null
     screen = 'game'
     render()
+    focusBoard()
   })
 }
 
@@ -37,8 +40,8 @@ function renderGame() {
     <main class="shell game-screen">
       <header class="hud">
         <div class="hud-group">
-          <div class="hud-item"><span class="hud-label">Score</span><span class="hud-value" id="hud-score">${state.score}</span></div>
-          <div class="hud-item"><span class="hud-label">Streak</span><span class="hud-value" id="hud-streak">x${state.streak}</span></div>
+          <div class="hud-item"><span class="hud-label">Score</span><span class="hud-value">${state.score}</span></div>
+          <div class="hud-item"><span class="hud-label">Streak</span><span class="hud-value">x${state.streak}</span></div>
           <div class="hud-item"><span class="hud-label">Best</span><span class="hud-value">x${state.bestStreak}</span></div>
         </div>
         <div class="hud-group">
@@ -53,10 +56,10 @@ function renderGame() {
       </div>
 
       <div class="board-wrap">
-        <canvas id="board" width="${state.board.width * 64}" height="${state.board.height * 64}" aria-label="Game board"></canvas>
+        <canvas id="board" width="${state.board.width * 64}" height="${state.board.height * 64}" tabindex="0" role="application" aria-label="Game board. Use arrow keys to move, Enter to select."></canvas>
       </div>
 
-      <p class="status-line" role="status">${state.message}</p>
+      <p class="status-line" role="status" aria-live="polite">${state.message}</p>
       <p class="seed-line">Seed: <code>${state.seed}</code></p>
 
       <div class="controls">
@@ -70,17 +73,51 @@ function renderGame() {
   })
 
   const canvas = app.querySelector<HTMLCanvasElement>('#board')!
-  canvas.addEventListener('click', (e) => {
+  canvas.addEventListener('pointerdown', (e) => {
     const rect = canvas.getBoundingClientRect()
     const cell = rect.width / state.board.width
     const x = Math.floor((e.clientX - rect.left) / cell)
-    const y = Math.floor((e.clientY - rect.top) / cell)
+    const y = Math.floor((e.clientY - rect.top) / (rect.height / state.board.height))
     if (x < 0 || y < 0 || x >= state.board.width || y >= state.board.height) return
-    state = step(state, { type: 'click', index: y * state.board.width + x })
+    const idx = y * state.board.width + x
+    cursor = idx
+    state = step(state, { type: 'click', index: idx })
     render()
+    focusBoard()
   })
+  canvas.addEventListener('keydown', onBoardKey)
+}
 
-  drawBoard()
+function focusBoard() {
+  app.querySelector<HTMLCanvasElement>('#board')?.focus()
+}
+
+function onBoardKey(e: KeyboardEvent) {
+  const { width, height } = state.board
+  const cur = cursor ?? (state.selected ?? 0)
+  const cx = cur % width
+  const cy = Math.floor(cur / width)
+  let nx = cx, ny = cy
+  if (e.key === 'ArrowLeft') nx = Math.max(0, cx - 1)
+  else if (e.key === 'ArrowRight') nx = Math.min(width - 1, cx + 1)
+  else if (e.key === 'ArrowUp') ny = Math.max(0, cy - 1)
+  else if (e.key === 'ArrowDown') ny = Math.min(height - 1, cy + 1)
+  else if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault()
+    state = step(state, { type: 'click', index: cur })
+    render()
+    focusBoard()
+    return
+  } else if (e.key === 'Escape') {
+    cursor = null
+    render()
+    focusBoard()
+    return
+  } else return
+  e.preventDefault()
+  cursor = ny * width + nx
+  render()
+  focusBoard()
 }
 
 function drawBoard() {
@@ -99,20 +136,17 @@ function drawBoard() {
     const y = Math.floor(i / width) * cell
     const pad = 3
 
-    // Tile background: heat tints toward hot orange.
     const base = SYMBOL_COLORS[t.symbol % SYMBOL_COLORS.length]
     ctx.fillStyle = t.ignited ? '#ff5a1f' : mixColor(base, '#ff3d00', t.heat * 0.8)
     roundRect(ctx, x + pad, y + pad, cell - pad * 2, cell - pad * 2, 10)
     ctx.fill()
 
-    // Symbol glyph
     ctx.fillStyle = t.ignited ? '#fff3e0' : '#1c1310'
     ctx.font = `bold ${cell * 0.42}px system-ui, sans-serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(String(t.symbol + 1), x + cell / 2, y + cell / 2 + 1)
 
-    // Heat ring
     if (t.heat > 0.05) {
       ctx.strokeStyle = `rgba(255, 120, 40, ${0.35 + t.heat * 0.6})`
       ctx.lineWidth = 3
@@ -120,7 +154,6 @@ function drawBoard() {
       ctx.stroke()
     }
 
-    // Selection ring
     if (state.selected === i) {
       ctx.strokeStyle = '#ffe9c9'
       ctx.lineWidth = 4
@@ -128,7 +161,15 @@ function drawBoard() {
       ctx.stroke()
     }
 
-    // Last match flash
+    if (cursor === i) {
+      ctx.strokeStyle = '#4ecdc4'
+      ctx.lineWidth = 2
+      ctx.setLineDash([5, 4])
+      roundRect(ctx, x + 4, y + 4, cell - 8, cell - 8, 9)
+      ctx.stroke()
+      ctx.setLineDash([])
+    }
+
     if (state.lastMatch.includes(i)) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.18)'
       roundRect(ctx, x + pad, y + pad, cell - pad * 2, cell - pad * 2, 10)
@@ -158,4 +199,10 @@ function mixColor(hexA: string, hexB: string, t: number): string {
   return `rgb(${r},${g},${bl})`
 }
 
+function frame() {
+  if (screen === 'game') drawBoard()
+  requestAnimationFrame(frame)
+}
+
 render()
+requestAnimationFrame(frame)

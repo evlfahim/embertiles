@@ -31,7 +31,7 @@ Core logic in a framework-agnostic TS module (engine.ts: board, embers, heat, se
 - [x] 2. Implement seeded RNG (mulberry32) and daily-seed board generator with unit tests
 - [x] 3. Implement core engine: board model, ember ignition, heat propagation, reroute rules, pure step() API
 - [x] 4. Write engine unit tests covering ignition, heat decay, reroute, and daily-seed determinism
-- [ ] 5. Build DOM/Canvas UI: title screen, game board, heat meter, score/streak HUD
+- [x] 5. Build DOM/Canvas UI: title screen, game board, heat meter, score/streak HUD
 - [ ] 6. Wire input (click/tap/keyboard) to engine and render state each frame
 - [ ] 7. Add game-over/victory screens with play-again and main-menu buttons
 - [ ] 8. Add difficulty tiers and localStorage best scores

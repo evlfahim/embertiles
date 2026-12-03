@@ -361,6 +361,8 @@ export function seedFromUrl(url: string): string | null {
     if (!s) return null
     const trimmed = s.trim()
     if (!trimmed || trimmed.length > 64) return null
+    // Reject seeds with HTML-special characters (defense in depth; UI also escapes).
+    if (/[<>&"']/.test(trimmed)) return null
     return trimmed
   } catch {
     return null

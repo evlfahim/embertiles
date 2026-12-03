@@ -261,6 +261,9 @@ describe('daily-seed mode', () => {
     expect(seedFromUrl('http://x/?seed=')).toBeNull()
     expect(seedFromUrl('http://x/')).toBeNull()
     expect(seedFromUrl('not a url')).toBeNull()
+    expect(seedFromUrl('http://x/?seed=<img src=x>')).toBeNull()
+    expect(seedFromUrl('http://x/?seed=a%22b')).toBeNull()
+    expect(seedFromUrl('http://x/?seed=ok-seed_123')).toBe('ok-seed_123')
   })
   it('createGame with URL-derived seed matches daily seed', () => {
     const s = seedFromUrl('http://x/?seed=2026-12-04')!

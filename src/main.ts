@@ -4,6 +4,10 @@ import { loadBest, saveBest } from './storage'
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+}
+
 const SYMBOL_COLORS = ['#ff6b4a', '#ffb347', '#ffd166', '#7ee081', '#4ecdc4', '#6c8cff']
 
 const urlSeed = seedFromUrl(window.location.href)
@@ -33,10 +37,10 @@ function renderTitle() {
         </div>
         <button id="start-btn" class="btn btn-primary">Start Game</button>
         <div class="best-line">${bestLine}</div>
-        <p class="seed-line">Daily seed: <code>${state.seed}</code></p>
+        <p class="seed-line">Daily seed: <code>${escapeHtml(state.seed)}</code></p>
         <form id="seed-form" class="seed-form">
           <label class="sr-only" for="seed-input">Replay a seed</label>
-          <input id="seed-input" type="text" maxlength="64" placeholder="Enter a seed to replay" value="${state.seed}" />
+          <input id="seed-input" type="text" maxlength="64" placeholder="Enter a seed to replay" value="${escapeHtml(state.seed)}" />
           <button type="submit" class="btn">Replay</button>
         </form>
         <button id="share-title-btn" class="btn btn-ghost">Share daily</button>
@@ -101,7 +105,7 @@ function renderGame() {
       </div>
 
       <p class="status-line" role="status" aria-live="polite">${state.message}</p>
-      <p class="seed-line" aria-live="polite">Seed: <code>${state.seed}</code> · ${DIFFICULTIES[state.difficulty].label}</p>
+      <p class="seed-line" aria-live="polite">Seed: <code>${escapeHtml(state.seed)}</code> · ${DIFFICULTIES[state.difficulty].label}</p>
 
       <div class="controls">
         <button id="share-btn" class="btn">Share result</button>

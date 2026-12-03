@@ -11,7 +11,8 @@ function escapeHtml(s: string): string {
 const SYMBOL_COLORS = ['#ff6b4a', '#ffb347', '#ffd166', '#7ee081', '#4ecdc4', '#6c8cff']
 
 const urlSeed = seedFromUrl(window.location.href)
-let state: GameState = createGame(urlSeed ?? dailySeed())
+const daily = dailySeed()
+let state: GameState = createGame(urlSeed ?? daily)
 let screen: 'title' | 'game' = 'title'
 let cursor: number | null = null
 let difficulty: Difficulty = 'ember'
@@ -37,9 +38,10 @@ function renderTitle() {
         </div>
         <button id="start-btn" class="btn btn-primary">Start Game</button>
         <div class="best-line">${bestLine}</div>
-        <p class="seed-line">Daily seed: <code>${escapeHtml(state.seed)}</code></p>
+        <p class="seed-line">Daily seed: <code>${escapeHtml(daily)}</code></p>
+        ${state.seed !== daily ? `<p class="seed-line replay-line">Replay seed: <code>${escapeHtml(state.seed)}</code></p>` : ''}
         <form id="seed-form" class="seed-form">
-          <label class="sr-only" for="seed-input">Replay a seed</label>
+          <label class="sr-only" for="seed-input">Replay seed</label>
           <input id="seed-input" type="text" maxlength="64" placeholder="Enter a seed to replay" value="${escapeHtml(state.seed)}" />
           <button type="submit" class="btn">Replay</button>
         </form>

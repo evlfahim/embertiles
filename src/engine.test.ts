@@ -91,3 +91,132 @@ describe('createGame', () => {
     expect(g.board.tiles.length).toBeGreaterThan(0)
   })
 })
+
+// ---------------------------------------------------------------------------
+// Ignition / heat / reroute / daily-seed determinism
+// ---------------------------------------------------------------------------
+
+import { step, heatPressure, hasMoves } from './engine'
+import type { GameState, Board } from './engine'
+
+function makeGame(symbols: number[], embers: number[] = [], opts: { width?: number; height?: number; heat?: number[] } = {}): GameState {
+  const width = opts.width ?? symbols.length
+  const height = opts.height ?? 1
+  const tiles = symbols.map((s, i) => ({
+    symbol: s,
+    heat: embers.includes(i) ? (opts.heat?.[i] ?? 1) : (opts.heat?.[i] ?? 0),
+    ignited: embers.includes(i),
+  }))
+  const board: Board = { width, height, tiles, seed: 'test' }
+  return {
+    status: 'ready', seed: 'test', board,
+    score: 0, streak: 0, bestStreak: 0, moves: 0,
+    selected: null, lastMatch: [], rngState: 1, target: 500, message: '',
+  }
+}
+
+describe('ignition', () => {
+  it('ignites the matched group and scores', () => {
+    let g = makeGame([1, 1, 2, 2])
+    g = step(g, { type: 'click', index: 0 })
+    g = step(g, { type: 'click', index: 1 })
+    expect(g.board.tiles[0].ignited).toBe(true)
+    expect(g.board.tiles[1].ignited).toBe(true)
+    expect(g.moves).toBe(1)
+    expect(g.score).toBeGreaterThan(0)
+    expect(g.lastMatch).toEqual([0, 1])
+    expect(g.streak).toBe(1)
+  })
+
+  it('spreads heat to adjacent non-ember tiles', () => {
+    let g = makeGame([1, 1, 2, 2])
+    g = step(g, { type: 'click', index: 0 })
+    g = step(g, { type: 'click', index: 1 })
+    // tile 2 adjacent to group gets 0.4 spread, then decays 0.06
+    expect(g.board.tiles[2].heat).toBeCloseTo(0.34, 5)
+  })
+
+  it('does not ignite embers as matchable tiles', () => {
+    let g = makeGame([1, 1, 2], [2])
+    g = step(g, { type: 'click', index: 2 })
+    expect(g.selected).toBe(2)
+    expect(g.moves).toBe(0)
+  })
+})
+
+describe('heat decay', () => {
+  it('decays non-ember heat each step', () => {
+    let g = makeGame([1, 1, 2, 2], [], { heat: [0, 0, 0.5, 0] })
+    g = step(g, { type: 'click', index: 0 })
+    g = step(g, { type: 'click', index: 1 })
+    // tile 3 is not adjacent to the match; tile 2 is adjacent (0.4+0.5-0.06)
+    expect(g.board.tiles[3].heat).toBeCloseTo(0, 5)
+    expect(g.board.tiles[2].heat).toBeCloseTo(0.5 + 0.4 - 0.06, 5)
+  })
+
+  it('extinguishes embers whose heat reaches zero', () => {
+    let g = makeGame([1, 1, 2], [2], { heat: [0, 0, 0.1] })
+    g = step(g, { type: 'click', index: 0 })
+    g = step(g, { type: 'click', index: 1 })
+    expect(g.board.tiles[2].ignited).toBe(false)
+    expect(g.board.tiles[2].heat).toBe(0)
+  })
+})
+
+describe('reroute (embers block heat flow)', () => {
+  it('heat does not pass through an ember', () => {
+    // group [0,1], ember at 2, tile 3 beyond the ember
+    let g = makeGame([1, 1, 2, 1], [2])
+    g = step(g, { type: 'click', index: 0 })
+    g = step(g, { type: 'click', index: 1 })
+    expect(g.board.tiles[2].ignited).toBe(true)
+    expect(g.board.tiles[3].heat).toBe(0)
+  })
+
+  it('embers are excluded from connected-group matching', () => {
+    // ember at 1 splits the two 1-symbols
+    let g = makeGame([1, 1, 1], [1])
+    g = step(g, { type: 'click', index: 0 })
+    g = step(g, { type: 'click', index: 2 })
+    // not adjacent (ember between) → re-select, no match
+    expect(g.moves).toBe(0)
+    expect(g.selected).toBe(2)
+  })
+})
+
+describe('daily-seed determinism', () => {
+  it('createGame is identical for the same seed', () => {
+    const a = createGame('2026-12-04')
+    const b = createGame('2026-12-04')
+    expect(a).toEqual(b)
+  })
+
+  it('identical seeds produce identical games after the same moves', () => {
+    let a = createGame('2026-12-04')
+    let b = createGame('2026-12-04')
+    const moves = [0, 1, 2, 3, 4, 5]
+    for (const idx of moves) {
+      a = step(a, { type: 'click', index: idx })
+      b = step(b, { type: 'click', index: idx })
+    }
+    expect(a).toEqual(b)
+  })
+
+  it('different seeds produce different boards', () => {
+    const a = createGame('2026-12-04')
+    const b = createGame('2026-12-05')
+    expect(a.board.tiles.map(t => t.symbol)).not.toEqual(b.board.tiles.map(t => t.symbol))
+  })
+})
+
+describe('heatPressure / hasMoves', () => {
+  it('heatPressure is the mean heat', () => {
+    const g = makeGame([1, 2], [], { heat: [0.4, 0.8] })
+    expect(heatPressure(g)).toBeCloseTo(0.6, 5)
+  })
+
+  it('hasMoves detects adjacent matching tiles', () => {
+    expect(hasMoves(makeGame([1, 1, 2, 3]).board)).toBe(true)
+    expect(hasMoves(makeGame([1, 2, 3, 4]).board)).toBe(false)
+  })
+})

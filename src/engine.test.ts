@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { mulberry32, hashSeed, dailySeed, generateBoard, createGame } from './engine'
+import { mulberry32, hashSeed, dailySeed, generateBoard, createGame, shareText, seedFromUrl } from './engine'
 
 describe('mulberry32', () => {
   it('is deterministic for the same seed', () => {
@@ -245,5 +245,25 @@ describe('difficulty tiers', () => {
   it('isDifficulty guards values', () => {
     expect(isDifficulty('chill')).toBe(true)
     expect(isDifficulty('nope')).toBe(false)
+  })
+})
+
+describe('daily-seed mode', () => {
+  it('shareText includes seed, difficulty, outcome, score', () => {
+    const s = createGame('2026-12-04', { difficulty: 'ember' })
+    const t = shareText(s)
+    expect(t).toContain('2026-12-04')
+    expect(t).toContain('Ember')
+    expect(t).toContain('PLAYING')
+  })
+  it('seedFromUrl parses ?seed= and rejects junk', () => {
+    expect(seedFromUrl('http://x/?seed=2026-12-04')).toBe('2026-12-04')
+    expect(seedFromUrl('http://x/?seed=')).toBeNull()
+    expect(seedFromUrl('http://x/')).toBeNull()
+    expect(seedFromUrl('not a url')).toBeNull()
+  })
+  it('createGame with URL-derived seed matches daily seed', () => {
+    const s = seedFromUrl('http://x/?seed=2026-12-04')!
+    expect(createGame(s).board.seed).toBe('2026-12-04')
   })
 })

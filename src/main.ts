@@ -1,12 +1,13 @@
 import './style.css'
-import { createGame, heatPressure, step, DIFFICULTIES, DIFFICULTY_ORDER, type Difficulty, type GameState } from './engine'
+import { createGame, heatPressure, step, shareText, seedFromUrl, dailySeed, DIFFICULTIES, DIFFICULTY_ORDER, type Difficulty, type GameState } from './engine'
 import { loadBest, saveBest } from './storage'
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 
 const SYMBOL_COLORS = ['#ff6b4a', '#ffb347', '#ffd166', '#7ee081', '#4ecdc4', '#6c8cff']
 
-let state: GameState = createGame()
+const urlSeed = seedFromUrl(window.location.href)
+let state: GameState = createGame(urlSeed ?? dailySeed())
 let screen: 'title' | 'game' = 'title'
 let cursor: number | null = null
 let difficulty: Difficulty = 'ember'
@@ -32,6 +33,12 @@ function renderTitle() {
         <button id="start-btn" class="btn btn-primary">Start Game</button>
         <div class="best-line">${bestLine}</div>
         <p class="seed-line">Daily seed: <code>${state.seed}</code></p>
+        <form id="seed-form" class="seed-form">
+          <label class="sr-only" for="seed-input">Replay a seed</label>
+          <input id="seed-input" type="text" maxlength="64" placeholder="Enter a seed to replay" value="${state.seed}" />
+          <button type="submit" class="btn">Replay</button>
+        </form>
+        <button id="share-title-btn" class="btn btn-ghost">Share daily</button>
       </div>
     </main>`
   app.querySelectorAll<HTMLButtonElement>('.diff-btn').forEach(btn => {
@@ -40,11 +47,25 @@ function renderTitle() {
       render()
     })
   })
+  app.querySelector<HTMLFormElement>('#seed-form')!.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const v = app.querySelector<HTMLInputElement>('#seed-input')!.value.trim()
+    if (!v) return
+    state = createGame(v, { difficulty })
+    cursor = null
+    savedForEnd = false
+    screen = 'game'
+    history.replaceState(null, '', `?seed=${encodeURIComponent(state.seed)}`)
+    render()
+    focusBoard()
+  })
+  app.querySelector<HTMLButtonElement>('#share-title-btn')!.addEventListener('click', () => shareCurrent())
   app.querySelector<HTMLButtonElement>('#start-btn')!.addEventListener('click', () => {
     state = createGame(state.seed, { difficulty })
     cursor = null
     savedForEnd = false
     screen = 'game'
+    history.replaceState(null, '', `?seed=${encodeURIComponent(state.seed)}`)
     render()
     focusBoard()
   })
@@ -80,6 +101,7 @@ function renderGame() {
       <p class="seed-line">Seed: <code>${state.seed}</code> · ${DIFFICULTIES[state.difficulty].label}</p>
 
       <div class="controls">
+        <button id="share-btn" class="btn">Share result</button>
         <button id="menu-btn" class="btn">Main Menu</button>
       </div>
 
@@ -96,6 +118,7 @@ function renderGame() {
           </div>
           <div class="end-actions">
             <button id="again-btn" class="btn btn-primary">Play Again</button>
+            <button id="end-share-btn" class="btn">Share result</button>
             <button id="end-menu-btn" class="btn">Main Menu</button>
           </div>
         </div>
@@ -107,6 +130,7 @@ function renderGame() {
     savedForEnd = true
   }
 
+  app.querySelector<HTMLButtonElement>('#share-btn')!.addEventListener('click', () => shareCurrent())
   app.querySelector<HTMLButtonElement>('#menu-btn')!.addEventListener('click', () => {
     screen = 'title'
     best = loadBest()
@@ -120,6 +144,7 @@ function renderGame() {
     render()
     focusBoard()
   })
+  app.querySelector<HTMLButtonElement>('#end-share-btn')?.addEventListener('click', () => shareCurrent())
   app.querySelector<HTMLButtonElement>('#end-menu-btn')?.addEventListener('click', () => {
     screen = 'title'
     best = loadBest()
@@ -253,6 +278,33 @@ function mixColor(hexA: string, hexB: string, t: number): string {
   const g = Math.round(ag + (bg - ag) * t)
   const bl = Math.round(ab + (bb - ab) * t)
   return `rgb(${r},${g},${bl})`
+}
+
+async function shareCurrent() {
+  const text = shareText(state)
+  const url = `${location.origin}${location.pathname}?seed=${encodeURIComponent(state.seed)}`
+  const payload = `${text}\n${url}`
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(payload)
+      flashShare('Copied!')
+      return
+    }
+  } catch { /* fall through */ }
+  const ta = document.createElement('textarea')
+  ta.value = payload
+  ta.style.position = 'fixed'; ta.style.opacity = '0'
+  document.body.appendChild(ta); ta.select()
+  try { document.execCommand('copy'); flashShare('Copied!') } catch { flashShare('Copy failed') }
+  ta.remove()
+}
+
+function flashShare(msg: string) {
+  const el = app.querySelector<HTMLElement>('.seed-line')
+  if (!el) return
+  const orig = el.innerHTML
+  el.innerHTML = `<strong>${msg}</strong>`
+  setTimeout(() => { if (el.isConnected) el.innerHTML = orig }, 1500)
 }
 
 function frame() {

@@ -346,3 +346,23 @@ export function heatPressure(state: GameState): number {
   return tiles.reduce((s, t) => s + t.heat, 0) / tiles.length
 }
 
+
+/** Build a shareable result line for a finished (or in-progress) game. */
+export function shareText(state: GameState): string {
+  const outcome = state.status === 'won' ? 'WON' : state.status === 'lost' ? 'LOST' : 'PLAYING'
+  return `EmberTiles ${state.seed} · ${DIFFICULTIES[state.difficulty].label} · ${outcome} · Score ${state.score} · Streak x${state.bestStreak} · ${state.moves} moves`
+}
+
+/** Extract a seed from a URL query string (?seed=...). Returns null if absent/invalid. */
+export function seedFromUrl(url: string): string | null {
+  try {
+    const u = new URL(url, 'http://localhost')
+    const s = u.searchParams.get('seed')
+    if (!s) return null
+    const trimmed = s.trim()
+    if (!trimmed || trimmed.length > 64) return null
+    return trimmed
+  } catch {
+    return null
+  }
+}

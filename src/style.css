@@ -72,3 +72,10 @@ body { margin: 0; font-family: system-ui, sans-serif; background: #14100e; color
 
 .best-line { display: flex; gap: 0.9rem; font-size: 0.75rem; color: #a98a6d; }
 .best-line strong { color: #ffb347; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.seed-form { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.seed-form input { flex: 1; min-width: 0; padding: 0.5rem 0.6rem; border-radius: 8px; border: 1px solid #4a2f1d; background: #1c1310; color: #ffe9c9; font: inherit; }
+.seed-form input:focus-visible { outline: 2px solid #4ecdc4; outline-offset: 2px; }
+.btn-ghost { background: transparent; border: 1px solid #4a2f1d; color: #ffb347; }
+.btn-ghost:hover { border-color: #ffb347; }

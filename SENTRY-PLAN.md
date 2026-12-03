@@ -42,4 +42,4 @@ Core logic in a framework-agnostic TS module (engine.ts: board, embers, heat, se
 - [x] 13. Escape or sanitize the seed (safe charset or HTML-escape) before any innerHTML/attribute rendering in main.ts
 - [x] 14. Label the replay/URL seed distinctly from the daily seed in the title screen
 - [x] 15. Add a test asserting seedFromUrl/rendered output escapes or rejects HTML-special characters
-- [ ] 16. Re-run the full suite and build after the fix to confirm no regressions
+- [x] 16. Re-run the full suite and build after the fix to confirm no regressions

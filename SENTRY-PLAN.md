@@ -27,7 +27,7 @@ Plain web: TypeScript core engine (no DOM deps) + vanilla HTML/CSS/Canvas UI, Vi
 Core logic in a framework-agnostic TS module (engine.ts: board, embers, heat, seed) with a pure API (createGame(seed), step(action), state); wrap as a browser plugin/extension or embed via a small adapter that maps DOM events to engine calls
 
 ## Steps
-- [ ] 1. Scaffold project with Vite + TypeScript + Vitest; add npm test and npm run dev scripts
+- [x] 1. Scaffold project with Vite + TypeScript + Vitest; add npm test and npm run dev scripts
 - [ ] 2. Implement seeded RNG (mulberry32) and daily-seed board generator with unit tests
 - [ ] 3. Implement core engine: board model, ember ignition, heat propagation, reroute rules, pure step() API
 - [ ] 4. Write engine unit tests covering ignition, heat decay, reroute, and daily-seed determinism

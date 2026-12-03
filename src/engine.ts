@@ -353,6 +353,12 @@ export function shareText(state: GameState): string {
   return `EmberTiles ${state.seed} · ${DIFFICULTIES[state.difficulty].label} · ${outcome} · Score ${state.score} · Streak x${state.bestStreak} · ${state.moves} moves`
 }
 
+
+/** Escape HTML-special characters for safe innerHTML/attribute rendering. */
+export function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+}
+
 /** Extract a seed from a URL query string (?seed=...). Returns null if absent/invalid. */
 export function seedFromUrl(url: string): string | null {
   try {

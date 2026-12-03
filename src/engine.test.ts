@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { mulberry32, hashSeed, dailySeed, generateBoard, createGame, shareText, seedFromUrl } from './engine'
+import { mulberry32, hashSeed, dailySeed, generateBoard, createGame, shareText, seedFromUrl, escapeHtml } from './engine'
 
 describe('mulberry32', () => {
   it('is deterministic for the same seed', () => {
@@ -268,5 +268,27 @@ describe('daily-seed mode', () => {
   it('createGame with URL-derived seed matches daily seed', () => {
     const s = seedFromUrl('http://x/?seed=2026-12-04')!
     expect(createGame(s).board.seed).toBe('2026-12-04')
+  })
+})
+
+describe('seed HTML-safety', () => {
+  it('escapeHtml escapes all HTML-special characters', () => {
+    expect(escapeHtml('<img src="x">')).toBe('&lt;img src=&quot;x&quot;&gt;')
+    expect(escapeHtml("a&b'c")).toBe('a&amp;b&#39;c')
+    expect(escapeHtml('plain-seed_123')).toBe('plain-seed_123')
+  })
+  it('seedFromUrl rejects seeds with HTML-special characters', () => {
+    expect(seedFromUrl('http://x/?seed=<script>')).toBeNull()
+    expect(seedFromUrl('http://x/?seed=a%3Cb')).toBeNull()
+    expect(seedFromUrl('http://x/?seed=a%26b')).toBeNull()
+    expect(seedFromUrl('http://x/?seed=a%27b')).toBeNull()
+    expect(seedFromUrl('http://x/?seed=a%22b')).toBeNull()
+    expect(seedFromUrl('http://x/?seed=safe-seed_123')).toBe('safe-seed_123')
+  })
+  it('rendered seed output is safe when escaped', () => {
+    const seed = '2026-12-04'
+    const html = `<code>${escapeHtml(seed)}</code>`
+    expect(html).toBe('<code>2026-12-04</code>')
+    expect(html).not.toContain('<script')
   })
 })

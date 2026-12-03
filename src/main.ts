@@ -1,12 +1,8 @@
 import './style.css'
-import { createGame, heatPressure, step, shareText, seedFromUrl, dailySeed, DIFFICULTIES, DIFFICULTY_ORDER, type Difficulty, type GameState } from './engine'
+import { createGame, heatPressure, step, shareText, seedFromUrl, dailySeed, escapeHtml, DIFFICULTIES, DIFFICULTY_ORDER, type Difficulty, type GameState } from './engine'
 import { loadBest, saveBest } from './storage'
 
 const app = document.querySelector<HTMLDivElement>('#app')!
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-}
 
 const SYMBOL_COLORS = ['#ff6b4a', '#ffb347', '#ffd166', '#7ee081', '#4ecdc4', '#6c8cff']
 

@@ -1,10 +1,35 @@
 # EmberTiles
 
-A browser tile-matching game where embers ignite paths and force rerouting, adding heat pressure and daily seeds that generic runners and memory matchers lack.
+A browser tile-matching game where embers ignite paths and force rerouting — heat pressure and daily seeds that generic runners and memory matchers lack.
+
+![EmberTiles desktop](docs/screenshots/desktop.png)
+![EmberTiles mobile](docs/screenshots/mobile.png)
 
 Match adjacent identical tiles to score. Matches ignite embers that spread heat to neighboring tiles; hot unmatched tiles decay your score/time, forcing rerouting of moves. Every day a deterministic board is generated from the date seed — shareable and replayable.
 
-## How to run locally
+## Why EmberTiles
+
+| | EmberTiles | ChrisChicas/Tile-Matcher-Game | rafgarciaa/Tetris | frustra/tetrus | vsasvipul0605/Tetris-Game |
+|---|---|---|---|---|---|
+| Memory/matching core | ✅ | ✅ | — | — | — |
+| Heat pressure / decay | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Ember ignition & rerouting | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Daily seed mode | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Difficulty tiers | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Score/streak/best tracking | ✅ | ❌ | ❌ | ❌ | ❌ |
+
+## Features
+
+- **Ember-ignited paths** — matching tiles ignite a trail that spreads heat to adjacent tiles
+- **Heat pressure meter** — unmatched hot tiles decay score/time, forcing rerouting of moves
+- **Daily seed mode** — deterministic board from the date seed, shareable results
+- **Reroute mechanic** — ignited embers block or redirect subsequent matches
+- **Title / game / game-over screens** — play-again and main-menu buttons
+- **Score, streak, best-score tracking** — persisted in `localStorage`
+- **Difficulty tiers** — chill / ember / inferno
+- **Keyboard and pointer controls** — responsive layout
+
+## Install and run
 
 Requires Node.js (v20+).
 
@@ -22,7 +47,7 @@ npm run build    # type-check + bundle into dist/
 npm run preview  # serve the production build locally
 ```
 
-## How to test
+## Tests
 
 ```bash
 npm test         # run the full Vitest suite once (engine, storage, smoke tests)
@@ -31,14 +56,14 @@ npm run test:watch
 
 The suite covers seeded RNG/daily-seed determinism, ember ignition and heat propagation, reroute rules, difficulty tiers, localStorage best scores, and headless full-game smoke tests for all three tiers.
 
-## How to wrap the engine as a plugin
+## Becoming a plugin
 
 The core game logic lives in `src/engine.ts` — a framework-agnostic TypeScript module with no DOM dependencies. It exposes a pure API:
 
 - `createGame(seed?, opts?)` → `GameState` (seed defaults to today's daily seed; `opts` supports `difficulty`, `width`, `height`, `symbolCount`, `emberCount`, `target`)
 - `step(state, action)` → new `GameState` (pure; `action` is `{ type: 'click', index }`)
 - `generateBoard(seed, opts?)`, `neighbors(board, index)`, `hasMoves(board)`
-- `heatPressure(state)`, `shareText(state)`, `seedFromUrl(url)`
+- `heatPressure(state)`, `shareText(state)`, `seedFromUrl(url)`, `escapeHtml(s)`
 - `dailySeed(date?)`, `mulberry32(seed)`, `hashSeed(str)`
 - `DIFFICULTIES`, `DIFFICULTY_ORDER`, `isDifficulty(v)`
 

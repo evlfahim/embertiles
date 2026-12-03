@@ -21,3 +21,4 @@
 - 2026-12-04 23:20 Step 16 done: Re-ran full suite (44/44 pass) and build (tsc+vite clean) after the seed-safety fix; no regressions.
 - 2026-12-04 03:17 Step 16 done: Step 16 complete: full test suite (44/44 across 3 files) and production build (tsc + vite) both pass after the seed-safety fix; no regressions. Marked step 16 done in SENTRY-PLAN.md and logged.
 - 2026-12-04 03:17 Reviewer: 8/10. A well-scoped, fully-checked-off plan with a clean pure-engine architecture, daily seeds, difficulty tiers, and a documented plugin path — strong on paper, though no code was provided to verify runtime quality.
+- 2026-12-04 03:17 Writer: Rewrote README.md (one-line pitch, desktop/mobile screenshots, comparison table vs the four named alternatives, features, install/run, tests, plugin-embedding guide, controls, tiers, layout) and added CHANGELOG.md with a 0.1.0 entry. No code changed.
